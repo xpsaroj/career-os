@@ -1,0 +1,27 @@
+[package]
+name = "careeros-server"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+axum = "0.8.9"
+getrandom = "0.4.4"
+jiff = { version = "1.1.1", default-features = false, features = ["std", "tzdb-bundle-always"] }
+lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "aws-lc-rs", "webpki-roots"] }
+redis = { version = "1.8.5", default-features = false, features = ["tokio-comp", "connection-manager"] }
+regex = "1.13.2"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "stream"] }
+rusty-s3 = { version = "0.12.0", default-features = false, features = ["rustcrypto"] }
+scraper = "0.29.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "postgres", "json", "migrate", "macros"] }
+tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "signal", "net", "time", "sync"] }
+tower-http = { version = "0.7.1", features = ["cors", "set-header"] }
+url = "2.5.9"
+
+[profile.release]
+strip = "symbols"

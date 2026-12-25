@@ -1,0 +1,71 @@
+name: careeros-prod
+
+services:
+  server:
+    build:
+      context: ./apps/server
+      target: production
+    restart: unless-stopped
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    environment:
+      SMTP_HOST: smtp.resend.com
+      SMTP_PORT: "587"
+      SMTP_USERNAME: resend
+      SMTP_PASSWORD: ${RESEND_API_KEY:?Set RESEND_API_KEY}
+      SMTP_FROM: ${SMTP_FROM:?Use a verified sender}
+      WEB_ORIGIN: https://${WEB_DOMAIN:?Set WEB_DOMAIN}
+      TRUST_CF_IP: "${TRUST_CF_IP:-false}"
+      CROSS_SITE_COOKIES: "${CROSS_SITE_COOKIES:-false}"
+      DATABASE_URL: ${DATABASE_URL:?Set the dedicated CareerOS database URL}
+      REDIS_URL: redis://careeros-cache:6379/0
+      S3_ENDPOINT: ${S3_ENDPOINT:?Set the private SeaweedFS S3 endpoint}
+      S3_BUCKET: ${S3_BUCKET:?Set the dedicated bucket}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Set a bucket-scoped access key}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Set the secret key}
+    depends_on:
+      careeros-cache:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "4", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks: [traefik, storage, cache]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:?Set the existing Traefik network}
+      traefik.http.routers.careeros-api.rule: Host(`${API_DOMAIN:?Set API_DOMAIN}`)
+      traefik.http.routers.careeros-api.entrypoints: ${TRAEFIK_ENTRYPOINT:-web}
+      traefik.http.routers.careeros-api.tls: "${TRAEFIK_TLS:-false}"
+      traefik.http.routers.careeros-api.service: careeros-api
+      traefik.http.services.careeros-api.loadbalancer.server.port: "8080"
+
+  careeros-cache:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    tmpfs: /data
+    networks: [cache]
+    labels:
+      traefik.enable: "false"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+networks:
+  cache:
+    internal: true
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:?Set TRAEFIK_NETWORK}
+  storage:
+    external: true
+    name: ${STORAGE_NETWORK:?Set the existing shared Postgres and SeaweedFS network}

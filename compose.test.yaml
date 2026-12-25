@@ -1,0 +1,38 @@
+# A disposable project with no published ports. Sharing the server's network
+# namespace lets the test browser use the same localhost origins as development.
+services:
+  web:
+    ports: !reset []
+    volumes: !reset []
+    network_mode: service:server
+    command: ["sleep", "infinity"]
+    environment:
+      NEXT_PUBLIC_API_ORIGIN: http://localhost:8080
+      TEST_WEB_ORIGIN: http://localhost:3000
+  server:
+    build:
+      target: ${TEST_SERVER_TARGET:-dev}
+    ports: !reset []
+    environment:
+      WEB_ORIGIN: http://localhost:3000
+  mailpit:
+    ports: !reset []
+  browser:
+    profiles: [ui]
+    image: ${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.66.1-noble}
+    pull_policy: never
+    network_mode: service:server
+    init: true
+    shm_size: 256m
+    volumes:
+      - ./tests/browser:/suite:ro
+      - ./apps/web/tests/mailpit.js:/suite-mailpit.js:ro
+    working_dir: /tmp/check
+    command:
+      - sh
+      - -ec
+      - |
+        cp /suite/package*.json /suite/*.js .
+        cp /suite-mailpit.js mailpit.js
+        npm ci --no-fund --no-audit --ignore-scripts
+        node smoke.js
