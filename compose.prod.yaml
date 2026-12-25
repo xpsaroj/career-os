@@ -36,7 +36,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
-    networks: [traefik, storage, cache]
+    networks: [traefik, postgres, seaweedfs, cache]
     labels:
       traefik.enable: "true"
       traefik.docker.network: ${TRAEFIK_NETWORK:?Set the existing Traefik network}
@@ -66,6 +66,9 @@ networks:
   traefik:
     external: true
     name: ${TRAEFIK_NETWORK:?Set TRAEFIK_NETWORK}
-  storage:
+  postgres:
     external: true
-    name: ${STORAGE_NETWORK:?Set the existing shared Postgres and SeaweedFS network}
+    name: ${POSTGRES_NETWORK:-postgres-network}
+  seaweedfs:
+    external: true
+    name: ${SEAWEEDFS_NETWORK:-seaweedfs-network}

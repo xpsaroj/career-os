@@ -29,7 +29,9 @@ Use a dedicated database. SQLx manages its own migration history and application
 
 Create a private bucket named `careeros` through your existing SeaweedFS administration workflow. Scope the API's S3 credentials to that bucket with list, read, write and delete access. The API uses a signed HEAD request to check bucket access at readiness and stores objects under `careeros/users/<account-id>/documents/`. Do not replace shared server credentials or run a second SeaweedFS instance. The [local mini configuration](https://github.com/seaweedfs/seaweedfs/blob/4.59/weed/command/mini.go) is only used by the development stack.
 
-The API joins two existing Docker networks, the Traefik network and a storage network where the shared PostgreSQL and SeaweedFS DNS names resolve. Set the actual network names, container aliases and private ports in the environment file. If the two storage services use separate networks, declare both as external and attach only the API to both in the production file. Redis stays on its own internal network.
+The API joins three existing Docker networks for Traefik, PostgreSQL and SeaweedFS. Redis connects only to the private CareerOS cache network. Use the PostgreSQL container name or network alias in `DATABASE_URL` and the SeaweedFS container name or network alias in `S3_ENDPOINT`. Both URLs use the containers' internal ports.
+
+If you already created `.env.prod`, replace `STORAGE_NETWORK` with `POSTGRES_NETWORK` and `SEAWEEDFS_NETWORK`. Their defaults match the network names below.
 
 ## 2. Configure the API
 
@@ -47,9 +49,10 @@ Fill in [the production settings](../deploy/prod.env.example). Public signup is 
 | API_DOMAIN | api-careeros.mydomain.com.np |
 | TRAEFIK_NETWORK | Existing proxy network name |
 | TRAEFIK_ENTRYPOINT, TRAEFIK_TLS | web, false for private HTTP from cloudflared to Traefik |
-| STORAGE_NETWORK | Existing shared storage network name |
+| POSTGRES_NETWORK | postgres-network |
+| SEAWEEDFS_NETWORK | seaweedfs-network |
 | DATABASE_URL | postgres://careeros:URL_ENCODED_PASSWORD@postgres:5432/careeros |
-| S3_ENDPOINT | http://seaweedfs:8333 on the private network |
+| S3_ENDPOINT | http://shared-seaweedfs:8333 on the SeaweedFS network |
 | S3_BUCKET, S3_REGION | careeros, us-east-1 or the configured region |
 | S3_ACCESS_KEY, S3_SECRET_KEY | Private, bucket-scoped credentials |
 | RESEND_API_KEY | Server-only Resend sending key |
